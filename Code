@@ -1,0 +1,126 @@
+Code:
+#include <bits/stdc++.h>
+using namespace std;
+
+int charToDigit(char c) {
+    if ('0' <= c && c <= '9') return c - '0';
+    if ('a' <= c && c <= 'f') return 10 + (c - 'a');
+    if ('A' <= c && c <= 'F') return 10 + (c - 'A');
+    return -1;
+}
+
+long double baseToDecimal(const string &num, int base) {
+    long double result = 0;
+    for (char c : num) {
+        int digit = charToDigit(c);
+        if (digit < 0 || digit >= base) {
+            cerr << "Invalid digit '" << c << "' for base " << base << endl;
+            exit(1);
+        }
+        result = result * base + digit;
+    }
+    return result;
+}
+
+long double evaluatePoly(const vector<long double> &coeffs, long double x) {
+    long double res = 0;
+    int degree = (int)coeffs.size() - 1;
+    for (int i = 0; i <= degree; i++) {
+        res += coeffs[i] * powl(x, degree - i);
+    }
+    return res;
+}
+
+vector<long double> solvePolynomialCoefficients(const vector<long double> &roots, int degree) {
+    int k = degree + 1;
+    vector<vector<long double>> A(k, vector<long double>(k, 0));
+    vector<long double> b(k, 0);
+
+    for (int i = 0; i < k; i++) {
+        long double x = roots[i];
+        b[i] = -powl(x, degree);
+        for (int j = 1; j < k; j++) {
+            A[i][j-1] = powl(x, degree - j);
+        }
+    }
+
+    for (int i = 0; i < k; i++) {
+        int pivot = i;
+        for (int r = i + 1; r < k; r++) {
+            if (fabs(A[r][i]) > fabs(A[pivot][i])) pivot = r;
+        }
+        if (fabs(A[pivot][i]) < 1e-15) {
+            cerr << "Singular matrix detected" << endl;
+            exit(1);
+        }
+        if (pivot != i) {
+            swap(A[i], A[pivot]);
+            swap(b[i], b[pivot]);
+        }
+        for (int r = i + 1; r < k; r++) {
+            long double factor = A[r][i] / A[i][i];
+            for (int c = i; c < k; c++) {
+                A[r][c] -= factor * A[i][c];
+            }
+            b[r] -= factor * b[i];
+        }
+    }
+
+    vector<long double> x(k, 0);
+    for (int i = k - 1; i >= 0; i--) {
+        long double sum = 0;
+        for (int j = i + 1; j < k; j++) {
+            sum += A[i][j] * x[j];
+        }
+        x[i] = (b[i] - sum) / A[i][i];
+    }
+
+    vector<long double> coeffs(k + 1, 0);
+    coeffs[0] = 1.0;
+    for (int i = 1; i <= k; i++) coeffs[i] = x[i-1];
+    return coeffs;
+}
+
+int main() {
+    int n, k;
+    cin >> n >> k;
+    vector<int> keys(n);
+    vector<int> bases(n);
+    vector<string> values(n);
+
+    for (int i = 0; i < n; i++) {
+        cin >> keys[i] >> bases[i] >> values[i];
+    }
+
+    vector<long double> roots(n);
+    for (int i = 0; i < n; i++) {
+        roots[i] = baseToDecimal(values[i], bases[i]);
+    }
+
+    vector<long double> coeffs = solvePolynomialCoefficients(vector<long double>(roots.begin(), roots.begin() + k), k - 1);
+
+    for (auto c : coeffs) cout << fixed << setprecision(10) << c << " ";
+    cout << "\n";
+
+    for (int i = 0; i < n; i++) {
+        long double val = evaluatePoly(coeffs, roots[i]);
+        if (fabsl(val) > 1e-8) {
+            cout << keys[i] << " " << val << "\n";
+        }
+    }
+    return 0;
+}
+
+Test Case 1:
+Output : 
+1.0000000000 -11.0000000000 28.0000000000
+3 40.0000000000
+6 1120.0000000000
+
+
+Test Case 2:
+Output: 
+1.0000000000 -6.5050543666 195669315570044558288593433383424.0000000000 -27133649692040523087268804860010963574272183204997120.0000000000 205260171540183185361303120614138676233480838634509176326164287488.0000000000 -811302844880590483842104595880775986877074780516616413233810260714752.0000000000 1258804066042457813296159677333555546258079822699927641320492144704179331072.0000000000 
+8 -1258804066042457813296159677333555546258079822699927641320492144704179331072.0000000000
+9 -1487199997116147426189917894611536647970868843940209489241857640428585465856.0000000000
+10 -1583921379706352011685763955685816960161483960389334588091811654497554972672.0000000000
